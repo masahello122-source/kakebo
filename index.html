@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>じぶん時間のかけいぼ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #EFECE8;
+      --card: #FDFBF9;
+      --header-bg: #DFD8D0;
+      --border: #E5DFD8;
+      --text: #5A524C;
+      --text-light: #8C8279;
+      --accent: #C8B6A6;
+      --accent-dark: #9C8A7A;
+      --danger: #D98A7C;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: 'Zen Maru Gothic', sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      padding: 12px;
+    }
+
+    /* ガジェットサイズ切替バー */
+    .mode-bar {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 8px;
+      gap: 8px;
+      align-items: center;
+      font-size: 12px;
+      color: var(--text-light);
+    }
+    .mode-btn {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 5px 12px;
+      border-radius: 20px;
+      font-family: inherit;
+      font-size: 12px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .mode-btn.active {
+      background: var(--text);
+      color: #fff;
+      border-color: var(--text);
+    }
+
+    /* メインコンテナ */
+    .app-container {
+      width: 100%;
+      max-width: 480px;
+      background: var(--bg);
+      transition: all 0.3s ease;
+    }
+
+    /* ガジェットシミュレーションモード (320x240px) */
+    .app-container.gadget-mode {
+      width: 320px;
+      max-width: 320px;
+      height: 240px;
+      overflow-y: auto;
+      background: var(--card);
+      border: 8px solid #3E3A36;
+      border-radius: 16px;
+      padding: 8px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.18);
+    }
+    .gadget-mode .hide-in-gadget { display: none !important; }
+    .gadget-mode .card { padding: 8px; margin-bottom: 6px; border-radius: 8px; box-shadow: none; }
+    .gadget-mode .formula-row { gap: 4px; }
+    .gadget-mode .formula-box .num { font-size: 14px; }
+    .gadget-mode .formula-box .label { font-size: 10px; }
+    .gadget-mode .month-tabs { padding: 4px; margin-bottom: 6px; gap: 3px; }
+    .gadget-mode .month-tab { padding: 2px 6px; font-size: 10px; }
+
+    /* 上部月タブ（添付画像リスペクト） */
+    .month-tabs {
+      display: flex;
+      overflow-x: auto;
+      gap: 4px;
+      background: var(--card);
+      padding: 8px 10px;
+      border-radius: 30px;
+      margin-bottom: 12px;
+      scrollbar-width: none;
+      border: 1px solid var(--border);
+    }
+    .month-tabs::-webkit-scrollbar { display: none; }
+    .month-tab {
+      flex: 0 0 auto;
+      padding: 5px 12px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      color: var(--text-light);
+      font-family: inherit;
+      transition: 0.2s;
+    }
+    .month-tab.active {
+      background: var(--header-bg);
+      color: var(--text);
+      font-weight: 700;
+    }
+
+    /* カード共通 */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 6px rgba(90, 82, 76, 0.04);
+    }
+    .card-header {
+      background: var(--header-bg);
+      color: var(--text);
+      text-align: center;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.15em;
+      padding: 5px;
+      border-radius: 8px;
+      margin-bottom: 12px;
+    }
+
+    /* 予算・合計・残り（画像右下の計算式デザイン） */
+    .formula-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      text-align: center;
+    }
+    .formula-box {
+      flex: 1;
+      background: #F6F3EF;
+      border-radius: 10px;
+      padding: 8px 4px;
+      border: 1px solid var(--border);
+    }
+    .formula-box .label {
+      font-size: 11px;
+      color: var(--text-light);
+      margin-bottom: 2px;
+    }
+    .formula-box .num {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .formula-box.remain .num {
+      color: var(--accent-dark);
+    }
+    .formula-box.remain.over .num {
+      color: var(--danger);
+    }
+    .formula-sign {
+      font-size: 16px;
+      color: var(--text-light);
+      font-weight: 700;
+    }
+
+    .budget-edit-row {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--text-light);
+    }
+    .budget-input {
+      width: 96px;
+      padding: 4px 8px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+      text-align: right;
+    }
+
+    /* カテゴリ割合グラフ */
+    .ratio-bar {
+      display: flex;
+      height: 16px;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #EFECE8;
+      margin-bottom: 10px;
+    }
+    .ratio-segment {
+      height: 100%;
+      transition: width 0.3s ease;
+    }
+    .ratio-list {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px 12px;
+    }
+    .ratio-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      border-bottom: 1px dashed var(--border);
+      padding-bottom: 3px;
+    }
+    .ratio-item-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    /* 入力フォーム */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .form-group label {
+      display: block;
+      font-size: 11px;
+      color: var(--text-light);
+      margin-bottom: 3px;
+    }
+    .form-control {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #fff;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 14px;
+    }
+    .cat-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .cat-pill {
+      padding: 5px 11px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      font-size: 12px;
+      font-family: inherit;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .cat-pill.active {
+      border-color: var(--text);
+      background: var(--header-bg);
+      font-weight: 700;
+    }
+    .submit-btn {
+      width: 100%;
+      padding: 10px;
+      border: none;
+      border-radius: 12px;
+      background: var(--accent-dark);
+      color: #fff;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .submit-btn:active { transform: scale(0.98); }
+
+    /* 記録一覧テーブル（ノート風） */
+    .log-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    .log-table th, .log-table td {
+      padding: 8px 6px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+    .log-table td.amount {
+      text-align: right;
+      font-weight: 500;
+    }
+    .del-btn {
+      background: none;
+      border: none;
+      color: var(--text-light);
+      cursor: pointer;
+      font-size: 14px;
+      padding: 0 4px;
+    }
+    .empty-msg {
+      text-align: center;
+      color: var(--text-light);
+      font-size: 12px;
+      padding: 16px 0;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="mode-bar">
+    <span>表示サイズ：</span>
+    <button class="mode-btn active" id="btnPhone" onclick="setMode('phone')">スマホ</button>
+    <button class="mode-btn" id="btnGadget" onclick="setMode('gadget')">液晶 320×240</button>
+  </div>
+
+  <div class="app-container" id="app">
+    <!-- 月タブ（1〜12月） -->
+    <div class="month-tabs" id="monthTabs"></div>
+
+    <!-- サマリー（予算・合計・残り） -->
+    <div class="card">
+      <div class="card-header hide-in-gadget" id="monthTitle">2027年 1月 のまとめ</div>
+      <div class="formula-row">
+        <div class="formula-box">
+          <div class="label">予算</div>
+          <div class="num" id="budgetDisplay">0円</div>
+        </div>
+        <div class="formula-sign">−</div>
+        <div class="formula-box">
+          <div class="label">合計</div>
+          <div class="num" id="totalDisplay">0円</div>
+        </div>
+        <div class="formula-sign">＝</div>
+        <div class="formula-box remain" id="remainBox">
+          <div class="label">残り</div>
+          <div class="num" id="remainDisplay">0円</div>
+        </div>
+      </div>
+      <div class="budget-edit-row hide-in-gadget">
+        <label for="budgetInput">この月の予算を設定：</label>
+        <input type="number" id="budgetInput" class="budget-input" placeholder="100000" onchange="saveBudget()">
+        <span>円</span>
+      </div>
+    </div>
+
+    <!-- カテゴリごとの割合 -->
+    <div class="card">
+      <div class="card-header hide-in-gadget">カテゴリごとの割合</div>
+      <div class="ratio-bar" id="ratioBar"></div>
+      <div class="ratio-list" id="ratioList"></div>
+    </div>
+
+    <!-- 入力フォーム（ガジェットプレビュー時は非表示にして表示確認しやすく） -->
+    <div class="card hide-in-gadget">
+      <div class="card-header">きろくする</div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="dateInput">日付</label>
+          <input type="date" id="dateInput" class="form-control">
+        </div>
+        <div class="form-group">
+          <label for="amountInput">金額（税込）</label>
+          <input type="number" id="amountInput" class="form-control" placeholder="1200" inputmode="numeric">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>カテゴリ</label>
+        <div class="cat-pills" id="catPills"></div>
+      </div>
+      <button class="submit-btn" onclick="addEntry()">追加する</button>
+    </div>
+
+    <!-- 明細ノート -->
+    <div class="card hide-in-gadget">
+      <div class="card-header">支出・投資リスト</div>
+      <table class="log-table" id="logTable">
+        <tbody id="logBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const CATEGORIES = [
+      { name: 'ごはん', color: '#C8B6A6' },
+      { name: 'スイーツ', color: '#E8C5C8' },
+      { name: '美容', color: '#D8C7D6' },
+      { name: 'ハンドメイド', color: '#B7C9C0' },
+      { name: '洋服', color: '#B5C4D4' },
+      { name: '病院', color: '#E0C7A8' },
+      { name: 'NISA', color: '#A3B18A' }
+    ];
+
+    const CURRENT_YEAR = 2027;
+    let selectedMonth = 1; // 1〜12
+    let selectedCategory = CATEGORIES[0].name;
+
+    // データ読み込み（将来ここをGASのfetch通信に差し替えるだけ！）
+    let data = JSON.parse(localStorage.getItem('kakeibo_v1')) || {
+      budgets: { '2027-01': 120000 },
+      entries: [
+        { id: 1, date: '2027-01-01', category: 'スイーツ', amount: 650 },
+        { id: 2, date: '2027-01-01', category: 'NISA', amount: 30000 }
+      ]
+    };
+
+    function saveData() {
+      localStorage.setItem('kakeibo_v1', JSON.stringify(data));
+    }
+
+    function getMonthKey(m) {
+      return `${CURRENT_YEAR}-${String(m).padStart(2, '0')}`;
+    }
+
+    function init() {
+      // 日付の初期値を今日に
+      const today = new Date();
+      document.getElementById('dateInput').value = `${CURRENT_YEAR}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+
+      // 月タブ生成
+      const tabsEl = document.getElementById('monthTabs');
+      for (let m = 1; m <= 12; m++) {
+        const btn = document.createElement('button');
+        btn.className = 'month-tab' + (m === selectedMonth ? ' active' : '');
+        btn.textContent = m;
+        btn.onclick = () => {
+          selectedMonth = m;
+          render();
+        };
+        tabsEl.appendChild(btn);
+      }
+
+      // カテゴリピル生成
+      const pillsEl = document.getElementById('catPills');
+      CATEGORIES.forEach(cat => {
+        const btn = document.createElement('button');
+        btn.className = 'cat-pill' + (cat.name === selectedCategory ? ' active' : '');
+        btn.innerHTML = `<span class="dot" style="background:${cat.color}; margin-right:4px;"></span>${cat.name}`;
+        btn.onclick = () => {
+          selectedCategory = cat.name;
+          document.querySelectorAll('.cat-pill').forEach(p => p.classList.remove('active'));
+          btn.classList.add('active');
+        };
+        pillsEl.appendChild(btn);
+      });
+
+      render();
+    }
+
+    function saveBudget() {
+      const val = parseInt(document.getElementById('budgetInput').value, 10) || 0;
+      data.budgets[getMonthKey(selectedMonth)] = val;
+      saveData();
+      render();
+    }
+
+    function addEntry() {
+      const date = document.getElementById('dateInput').value;
+      const amount = parseInt(document.getElementById('amountInput').value, 10);
+      if (!date || !amount || amount <= 0) {
+        alert('日付と金額（税込）を入力してね！');
+        return;
+      }
+      data.entries.push({
+        id: Date.now(),
+        date,
+        category: selectedCategory,
+        amount
+      });
+      // 追加した日付の月に自動で合わせる
+      selectedMonth = parseInt(date.split('-')[1], 10);
+      document.getElementById('amountInput').value = '';
+      saveData();
+      render();
+    }
+
+    function deleteEntry(id) {
+      data.entries = data.entries.filter(e => e.id !== id);
+      saveData();
+      render();
+    }
+
+    function render() {
+      // タブのアクティブ表示
+      document.querySelectorAll('.month-tab').forEach((tab, idx) => {
+        tab.classList.toggle('active', idx + 1 === selectedMonth);
+      });
+      document.getElementById('monthTitle').textContent = `${CURRENT_YEAR}年 ${selectedMonth}月 のまとめ`;
+
+      const mKey = getMonthKey(selectedMonth);
+      const budget = data.budgets[mKey] || 0;
+      document.getElementById('budgetInput').value = budget || '';
+
+      const monthEntries = data.entries
+        .filter(e => e.date.startsWith(mKey))
+        .sort((a, b) => b.date.localeCompare(a.date));
+
+      const total = monthEntries.reduce((sum, e) => sum + e.amount, 0);
+      const remain = budget - total;
+
+      document.getElementById('budgetDisplay').textContent = `${budget.toLocaleString()}円`;
+      document.getElementById('totalDisplay').textContent = `${total.toLocaleString()}円`;
+      document.getElementById('remainDisplay').textContent = `${remain.toLocaleString()}円`;
+      document.getElementById('remainBox').classList.toggle('over', remain < 0);
+
+      // カテゴリ集計
+      const barEl = document.getElementById('ratioBar');
+      const listEl = document.getElementById('ratioList');
+      barEl.innerHTML = '';
+      listEl.innerHTML = '';
+
+      CATEGORIES.forEach(cat => {
+        const sum = monthEntries.filter(e => e.category === cat.name).reduce((s, e) => s + e.amount, 0);
+        const pct = total > 0 ? Math.round((sum / total) * 100) : 0;
+
+        if (sum > 0 && total > 0) {
+          const seg = document.createElement('div');
+          seg.className = 'ratio-segment';
+          seg.style.width = `${(sum / total) * 100}%`;
+          seg.style.background = cat.color;
+          barEl.appendChild(seg);
+        }
+
+        const item = document.createElement('div');
+        item.className = 'ratio-item';
+        item.innerHTML = `
+          <div class="ratio-item-left">
+            <span class="dot" style="background:${cat.color}"></span>
+            <span>${cat.name}</span>
+          </div>
+          <span>${pct}% (${sum.toLocaleString()}円)</span>
+        `;
+        listEl.appendChild(item);
+      });
+
+      // 明細テーブル
+      const logBody = document.getElementById('logBody');
+      logBody.innerHTML = '';
+      if (monthEntries.length === 0) {
+        logBody.innerHTML = `<tr><td colspan="4" class="empty-msg">まだ記録がありません</td></tr>`;
+      } else {
+        monthEntries.forEach(e => {
+          const catObj = CATEGORIES.find(c => c.name === e.category) || { color: '#ccc' };
+          const tr = document.createElement('tr');
+          const shortDate = e.date.slice(5).replace('-', '/');
+          tr.innerHTML = `
+            <td style="width:52px; color:#8C8279;">${shortDate}</td>
+            <td><span class="dot" style="background:${catObj.color}; margin-right:6px;"></span>${e.category}</td>
+            <td class="amount">${e.amount.toLocaleString()}円</td>
+            <td style="width:28px; text-align:right;"><button class="del-btn" onclick="deleteEntry(${e.id})">×</button></td>
+          `;
+          logBody.appendChild(tr);
+        });
+      }
+    }
+
+    function setMode(mode) {
+      const app = document.getElementById('app');
+      document.getElementById('btnPhone').classList.toggle('active', mode === 'phone');
+      document.getElementById('btnGadget').classList.toggle('active', mode === 'gadget');
+      app.classList.toggle('gadget-mode', mode === 'gadget');
+    }
+
+    init();
+  </script>
+</body>
+</html>
